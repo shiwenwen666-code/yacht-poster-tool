@@ -36,3 +36,9 @@ http://localhost:8088/index.html
 ## GitHub Pages
 
 把本目录所有文件上传到 GitHub 仓库后，可在仓库设置中启用 GitHub Pages，发布目录选择仓库根目录。
+
+## 在线访问地址
+
+海报生成器网址：
+
+https://shiwenwen666-code.github.io/yacht-poster-tool/
