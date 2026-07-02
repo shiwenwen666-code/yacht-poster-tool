@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>上海游艇租赁海报生成器</title>
+  <style>
+    :root {
+      --bg: #f3f0e9;
+      --panel: #fffdf8;
+      --ink: #191713;
+      --muted: #70685b;
+      --gold: #b8842a;
+      --gold-soft: #efd49d;
+      --line: #d8c7a7;
+      --shadow: 0 18px 50px rgba(31, 24, 12, .16);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(120deg, rgba(255,255,255,.62), rgba(243,240,233,.88)),
+        radial-gradient(circle at 25% 10%, rgba(184,132,42,.18), transparent 34%),
+        var(--bg);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(310px, 390px) 1fr;
+      gap: 24px;
+      width: min(1480px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    aside {
+      align-self: start;
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      padding: 20px;
+      border: 1px solid rgba(184,132,42,.25);
+      border-radius: 8px;
+      background: rgba(255,253,248,.94);
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    fieldset {
+      margin: 0 0 18px;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      margin-bottom: 10px;
+      color: #4d3c1e;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      color: #403a31;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input[type="file"], select, input[type="range"], button {
+      width: 100%;
+      font: inherit;
+    }
+
+    input[type="file"], select {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg button, .actions button, .tool-row button {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: #3d3322;
+      min-height: 42px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .16s ease;
+    }
+
+    .seg button.active {
+      border-color: var(--gold);
+      background: #241b10;
+      color: var(--gold-soft);
+    }
+
+    .white .seg button.active {
+      background: #fff8e8;
+      color: #8e5f15;
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tool-row button.active {
+      border-color: var(--gold);
+      background: #fff4d8;
+      color: #7c5315;
+    }
+
+    #slotButtons {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .range-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .actions button.primary {
+      border-color: #1d1710;
+      background: #1d1710;
+      color: #ffe2a7;
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px;
+      border-left: 3px solid var(--gold);
+      background: #fff8ea;
+      color: #67563b;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    main {
+      display: grid;
+      place-items: start center;
+      min-width: 0;
+    }
+
+    .stage-shell {
+      width: min(100%, 690px);
+      padding: 18px;
+      border-radius: 8px;
+      background: rgba(255,253,248,.72);
+      box-shadow: var(--shadow);
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #13100d;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    canvas.dragging {
+      cursor: grabbing;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+
+      aside {
+        position: static;
+        max-height: none;
+      }
+
+      .stage-shell {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app white" id="app">
+    <aside>
+      <h1>上海游艇租赁海报生成器</h1>
+      <p class="sub">确定性排版工具：客户照片只做裁剪、缩放、拖拽和轻微全局明暗调整，不做 AI 重绘。</p>
+
+      <fieldset>
+        <legend>模板</legend>
+        <div class="seg" id="templateButtons">
+          <button type="button" data-template="night">黑金夜景</button>
+          <button type="button" data-template="day" class="active">白金白天</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>主题</legend>
+        <select id="themeSelect">
+          <option value="birthday">生日派对</option>
+          <option value="proposal">求婚派对</option>
+          <option value="business">商务宴会</option>
+          <option value="party">朋友聚会</option>
+          <option value="supportBirthday">应援生日游艇预定</option>
+          <option value="adultBirthday">上海游艇18岁成人礼游艇生日派对</option>
+        </select>
+
+        <label for="titleColorSelect">主标题颜色</label>
+        <select id="titleColorSelect">
+          <option value="white">白色</option>
+          <option value="gold">金色</option>
+        </select>
+
+        <label for="logoModeSelect">Logo 选择</label>
+        <select id="logoModeSelect">
+          <option value="original">原 logo</option>
+          <option value="text">文字 logo</option>
+        </select>
+
+        <label for="bottomLayoutSelect">底部图片布局</label>
+        <select id="bottomLayoutSelect">
+          <option value="two">2张横图</option>
+          <option value="three">3张竖图</option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>上传素材</legend>
+        <label for="mainInput">主图</label>
+        <input id="mainInput" type="file" accept="image/*">
+        <label for="leftInput">左下副图</label>
+        <input id="leftInput" type="file" accept="image/*">
+        <label for="rightInput">右下副图</label>
+        <input id="rightInput" type="file" accept="image/*">
+        <label for="centerInput">中间竖图（3张竖图模式）</label>
+        <input id="centerInput" type="file" accept="image/*">
+      </fieldset>
+
+      <fieldset>
+        <legend>选择调整图片</legend>
+        <div class="tool-row" id="slotButtons">
+          <button type="button" data-slot="main" class="active">主图</button>
+          <button type="button" data-slot="left">左副图</button>
+          <button type="button" data-slot="center">中副图</button>
+          <button type="button" data-slot="right">右副图</button>
+        </div>
+
+        <div class="range-head"><span>缩放</span><span id="zoomValue">1.00x</span></div>
+        <input id="zoomRange" type="range" min="0.6" max="2.8" step="0.01" value="1">
+
+        <div class="range-head"><span>图片 X 轴位置</span><span id="xValue">0 px</span></div>
+        <input id="xRange" type="range" min="-900" max="900" step="1" value="0">
+
+        <div class="range-head"><span>图片 Y 轴位置</span><span id="yValue">0 px</span></div>
+        <input id="yRange" type="range" min="-900" max="900" step="1" value="0">
+
+        <div class="range-head"><span>图片旋转</span><span id="rotationValue">0°</span></div>
+        <input id="rotationRange" type="range" min="-15" max="15" step="0.1" value="0">
+
+        <div class="tool-row">
+          <button type="button" id="rotateMinus">- 1°</button>
+          <button type="button" id="resetRotation">重置旋转</button>
+          <button type="button" id="rotatePlus">+ 1°</button>
+        </div>
+
+        <div class="range-head"><span>亮度</span><span id="brightnessValue">100%</span></div>
+        <input id="brightnessRange" type="range" min="80" max="120" step="1" value="100">
+
+        <div class="range-head"><span>对比度</span><span id="contrastValue">100%</span></div>
+        <input id="contrastRange" type="range" min="85" max="118" step="1" value="100">
+
+        <div class="range-head"><span>饱和度</span><span id="saturationValue">100%</span></div>
+        <input id="saturationRange" type="range" min="80" max="120" step="1" value="100">
+
+        <div class="range-head"><span>主标题上下移动</span><span id="titleYValue">0 px</span></div>
+        <input id="titleYRange" type="range" min="-180" max="220" step="1" value="0">
+
+        <div class="range-head"><span>主标题缩放</span><span id="titleScaleValue">1.00x</span></div>
+        <input id="titleScaleRange" type="range" min="0.8" max="1.7" step="0.01" value="1">
+
+        <div class="range-head"><span>服务框上下微调</span><span id="serviceValue">0 px</span></div>
+        <input id="serviceRange" type="range" min="-80" max="80" step="1" value="0">
+
+        <div class="actions">
+          <button type="button" id="resetSlot">重置裁剪</button>
+          <button type="button" id="resetAll">全部重置</button>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="primary" id="exportBtn">导出 PNG</button>
+        <button type="button" id="downloadPreview">刷新预览</button>
+      </div>
+
+      <div class="note">
+        操作方式：点击画布中的主图或副图后直接拖拽；用“缩放”滑杆调整裁剪范围。导出始终为 1200 × 1600 px。
+      </div>
+    </aside>
+
+    <main>
+      <section class="stage-shell">
+        <div class="canvas-wrap">
+          <canvas id="poster" width="1200" height="1600" aria-label="海报预览"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/logo_reference_data.js"></script>
+  <script>
+    const TEXT = {
+      nav: ["直营游艇", "生日派对", "商务宴会", "求婚仪式"],
+      themes: {
+        birthday: "< 上海游艇生日派对 >",
+        proposal: "< 上海游艇求婚派对 >",
+        business: "< 上海游艇商务宴会 >",
+        party: "< 上海游艇朋友聚会 >",
+        supportBirthday: "< 上海应援生日游艇预定 >",
+        adultBirthday: "< 上海游艇18岁成人礼游艇生日派对 >"
+      },
+      serviceTitle: "一站式全包服务",
+      services: ["商务宴请", "求婚仪式", "生日派对", "朋友聚会"],
+      footer: "SHANGHAI YACHT CLUB"
+    };
+
+    const TEMPLATE = {
+      night: {
+        page: "#070706",
+        text: "#f5d89d",
+        textSoft: "#ffe9b8",
+        gold: "#d9a44a",
+        gold2: "#fff0bd",
+        serviceFill: "rgba(12, 12, 10, .94)",
+        serviceText: "#ffe4ad",
+        serviceStroke: "#d9a44a",
+        photoStroke: "#c58a34",
+        footer: "#e3ad58",
+        placeholder: "#171717"
+      },
+      day: {
+        page: "#f8f4eb",
+        text: "#b47a24",
+        textSoft: "#f6d99c",
+        gold: "#b47a24",
+        gold2: "#fff1c7",
+        serviceFill: "rgba(255, 255, 255, .96)",
+        serviceText: "#0d0c0a",
+        serviceStroke: "#c69545",
+        photoStroke: "#c69545",
+        footer: "#9f6c1e",
+        placeholder: "#efe8da"
+      }
+    };
+
+    const canvas = document.getElementById("poster");
+    const ctx = canvas.getContext("2d");
+    const app = document.getElementById("app");
+    const W = 1200;
+    const H = 1600;
+
+    const state = {
+      template: "day",
+      theme: "birthday",
+      activeSlot: "main",
+      showActive: true,
+      serviceOffset: 0,
+      titleOffsetY: 0,
+      titleScale: 1,
+      titleColor: "white",
+      logoMode: "original",
+      bottomLayout: "two",
+      logo: null,
+      logoProcessed: null,
+      slots: {
+        main: makeSlot("main", { x: 0, y: 0, w: 1200, h: 1045 }),
+        left: makeSlot("left", { x: 48, y: 1214, w: 536, h: 316 }),
+        center: makeSlot("center", { x: 456, y: 1166, w: 288, h: 384 }),
+        right: makeSlot("right", { x: 616, y: 1214, w: 536, h: 316 })
+      }
+    };
+
+    function makeSlot(name, frame) {
+      return { name, frame, img: null, dx: 0, dy: 0, zoom: 1, rotation: 0, brightness: 100, contrast: 100, saturation: 100 };
+    }
+
+    function applyBottomLayoutFrames() {
+      if (state.bottomLayout === "three") {
+        state.slots.left.frame = { x: 48, y: 1148, w: 344, h: 408 };
+        state.slots.center.frame = { x: 428, y: 1148, w: 344, h: 408 };
+        state.slots.right.frame = { x: 808, y: 1148, w: 344, h: 408 };
+      } else {
+        state.slots.left.frame = { x: 48, y: 1214, w: 536, h: 316 };
+        state.slots.center.frame = { x: 456, y: 1166, w: 288, h: 384 };
+        state.slots.right.frame = { x: 616, y: 1214, w: 536, h: 316 };
+      }
+    }
+
+    function bottomSlots() {
+      return state.bottomLayout === "three"
+        ? [state.slots.left, state.slots.center, state.slots.right]
+        : [state.slots.left, state.slots.right];
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function fileToImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => loadImage(reader.result).then(resolve, reject);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function roundedRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawRoundedImage(slot) {
+      const { frame, img, dx, dy, zoom, rotation, brightness, contrast, saturation } = slot;
+      ctx.save();
+      roundedRectPath(ctx, frame.x, frame.y, frame.w, frame.h, slot.name === "main" ? 0 : 16);
+      ctx.clip();
+
+      if (!img) {
+        const t = TEMPLATE[state.template];
+        ctx.fillStyle = t.placeholder;
+        ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
+        ctx.fillStyle = state.template === "night" ? "rgba(255,224,167,.72)" : "rgba(130,98,44,.7)";
+        ctx.font = "700 30px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const label = slot.name === "main" ? "上传主图" : slot.name === "left" ? "上传左下副图" : slot.name === "center" ? "上传中间竖图" : "上传右下副图";
+        ctx.fillText(label, frame.x + frame.w / 2, frame.y + frame.h / 2);
+        ctx.restore();
+        return;
+      }
+
+      const angle = rotation * Math.PI / 180;
+      const cos = Math.abs(Math.cos(angle));
+      const sin = Math.abs(Math.sin(angle));
+      const rotatedCoverW = img.width * cos + img.height * sin;
+      const rotatedCoverH = img.width * sin + img.height * cos;
+      const base = Math.max(frame.w / rotatedCoverW, frame.h / rotatedCoverH);
+      const scale = base * zoom;
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const cx = frame.x + frame.w / 2;
+      const cy = frame.y + frame.h / 2;
+      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+      ctx.translate(cx + dx, cy + dy);
+      ctx.rotate(angle);
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      ctx.filter = "none";
+      ctx.restore();
+    }
+
+    function drawStrokeFrame(frame, radius, lineWidth) {
+      const t = TEMPLATE[state.template];
+      ctx.save();
+      roundedRectPath(ctx, frame.x, frame.y, frame.w, frame.h, radius);
+      ctx.strokeStyle = t.photoStroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPhotoCardBase(frame) {
+      ctx.save();
+      roundedRectPath(ctx, frame.x, frame.y, frame.w, frame.h, 16);
+      ctx.fillStyle = state.template === "night" ? "rgba(14,14,13,.72)" : "rgba(255,255,255,.72)";
+      ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.32)" : "rgba(92,63,18,.16)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const t = TEMPLATE[state.template];
+      ctx.fillStyle = t.page;
+      ctx.fillRect(0, 0, W, H);
+      if (state.template === "night") {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#030303");
+        grad.addColorStop(.54, "#10100e");
+        grad.addColorStop(1, "#050504");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#eaf5fa");
+        grad.addColorStop(.42, "#fbf8ef");
+        grad.addColorStop(1, "#f8f1e5");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function drawMainPhotoFade() {
+      const fadeTop = 780;
+      const fadeBottom = 1055;
+      const t = TEMPLATE[state.template];
+      ctx.save();
+      const bottom = ctx.createLinearGradient(0, fadeTop, 0, fadeBottom);
+      bottom.addColorStop(0, state.template === "night" ? "rgba(7,7,6,0)" : "rgba(248,244,235,0)");
+      bottom.addColorStop(.48, state.template === "night" ? "rgba(11,10,8,.28)" : "rgba(248,244,235,.36)");
+      bottom.addColorStop(1, state.template === "night" ? "rgba(7,7,6,.96)" : "rgba(248,244,235,.98)");
+      ctx.fillStyle = bottom;
+      ctx.fillRect(0, fadeTop, W, fadeBottom - fadeTop);
+
+      const top = ctx.createLinearGradient(0, 0, 0, 320);
+      top.addColorStop(0, state.template === "night" ? "rgba(0,0,0,.68)" : "rgba(0,70,120,.22)");
+      top.addColorStop(.45, state.template === "night" ? "rgba(0,0,0,.28)" : "rgba(0,55,100,.1)");
+      top.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, W, 320);
+
+      ctx.fillStyle = state.template === "night" ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.18)";
+      ctx.fillRect(0, 1045, W, H - 1045);
+      ctx.restore();
+    }
+
+    function trimCanvasAlpha(source, threshold = 8) {
+      const w = source.width;
+      const h = source.height;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d");
+      g.drawImage(source, 0, 0);
+      const data = g.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > threshold) {
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return source;
+      const pad = 2;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad);
+      maxY = Math.min(h - 1, maxY + pad);
+      const out = document.createElement("canvas");
+      out.width = maxX - minX + 1;
+      out.height = maxY - minY + 1;
+      out.getContext("2d").drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    function imageHasUsefulAlpha(img) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, w, h).data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 245) return true;
+      }
+      return false;
+    }
+
+    function processLogo(img) {
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, c.width, c.height);
+      const p = data.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i], gg = p[i + 1], b = p[i + 2];
+        const brightness = (r + gg + b) / 3;
+        if (brightness > 238) {
+          p[i + 3] = 0;
+        } else {
+          const alpha = Math.min(255, Math.max(0, 255 - brightness));
+          p[i] = 255; p[i + 1] = 255; p[i + 2] = 255; p[i + 3] = p[i + 3] * alpha / 255;
+        }
+      }
+      g.putImageData(data, 0, 0);
+      return trimCanvasAlpha(c, 20);
+    }
+
+    function drawLogo() {
+      if (state.logoMode === "text") {
+        drawTextLogo();
+        return;
+      }
+      const img = state.logoProcessed || state.logo;
+      if (!img) return;
+      const maxW = 178;
+      const maxH = 104;
+      const iw = img.width;
+      const ih = img.height;
+      const s = Math.min(maxW / iw, maxH / ih);
+      const dw = iw * s;
+      const dh = ih * s;
+      ctx.save();
+      ctx.globalAlpha = .98;
+      ctx.shadowColor = "rgba(0,0,0,.28)";
+      ctx.shadowBlur = 8;
+      ctx.drawImage(img, 36, 32, dw, dh);
+      ctx.restore();
+    }
+
+    function drawTextLogo() {
+      ctx.save();
+      const x = 38;
+      const y = 42;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.5)" : "rgba(0,55,95,.32)";
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 2;
+
+      ctx.font = "900 31px 'Microsoft YaHei', 'PingFang SC', sans-serif";
+      drawSpacedTextLeft("上海澜舸游船", x, y + 28, 1.5);
+
+      ctx.globalAlpha = .96;
+      ctx.font = "900 31px 'Microsoft YaHei', 'PingFang SC', sans-serif";
+      drawSpacedTextLeft("浦江游览策划", x, y + 62, 1.5);
+      ctx.restore();
+    }
+
+    function drawSpacedTextLeft(text, x, y, spacing) {
+      let cursor = x;
+      for (const ch of text) {
+        ctx.fillText(ch, cursor, y);
+        cursor += ctx.measureText(ch).width + spacing;
+      }
+    }
+
+    function drawNav() {
+      const t = TEMPLATE[state.template];
+      ctx.save();
+      ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.6)" : "rgba(0,64,110,.34)";
+      ctx.shadowBlur = state.template === "night" ? 9 : 10;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 43px Microsoft YaHei, PingFang SC, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const y = 82;
+      const start = 354;
+      const gap = 230;
+      TEXT.nav.forEach((item, i) => {
+        ctx.fillText(item, start + i * gap, y);
+        if (i < TEXT.nav.length - 1) {
+          ctx.fillStyle = "rgba(255,255,255,.9)";
+          ctx.fillRect(start + i * gap + 106, y - 29, 2, 58);
+          ctx.fillStyle = "#ffffff";
+        }
+      });
+      ctx.restore();
+    }
+
+    function goldTextFill(y) {
+      const t = TEMPLATE[state.template];
+      const grad = ctx.createLinearGradient(0, y - 60, 0, y + 50);
+      if (state.template === "night") {
+        grad.addColorStop(0, "#fff3c2");
+        grad.addColorStop(.48, "#e9c06f");
+        grad.addColorStop(1, "#f6dfa3");
+      } else {
+        grad.addColorStop(0, "#fff6cf");
+        grad.addColorStop(.5, t.gold);
+        grad.addColorStop(1, "#fff0bc");
+      }
+      return grad;
+    }
+
+    function fillHeavyText(text, x, y, weight = 1.15) {
+      ctx.fillText(text, x, y);
+      ctx.fillText(text, x + weight, y);
+      ctx.fillText(text, x - weight, y);
+      ctx.fillText(text, x, y + weight * .45);
+    }
+
+    function setTitlePaint(y) {
+      if (state.titleColor === "white") {
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.38)" : "rgba(35,48,58,.42)";
+        ctx.shadowBlur = state.template === "night" ? 7 : 15;
+        ctx.shadowOffsetY = state.template === "night" ? 2 : 4;
+        return state.template === "night" ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.94)";
+      }
+      ctx.fillStyle = goldTextFill(y);
+      ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.3)" : "rgba(80,54,18,.32)";
+      ctx.shadowBlur = state.template === "night" ? 5 : 12;
+      ctx.shadowOffsetY = state.template === "night" ? 2 : 3;
+      return state.template === "night" ? "#e9c06f" : "rgba(185,126,35,.9)";
+    }
+
+    function drawTitle() {
+      const title = TEXT.themes[state.theme];
+      ctx.save();
+      const size = 78 * state.titleScale;
+      ctx.font = `900 ${size}px STSong, SimSun, Microsoft YaHei, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      const y = 218 + state.titleOffsetY;
+      const decoColor = setTitlePaint(y);
+      fillHeavyText(title, W / 2, y, 1.25 * state.titleScale);
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = decoColor;
+      ctx.lineWidth = 1.5;
+      const decoY = y + 68 * state.titleScale;
+      ctx.beginPath();
+      ctx.moveTo(260, decoY);
+      ctx.lineTo(510, decoY);
+      ctx.moveTo(690, decoY);
+      ctx.lineTo(940, decoY);
+      ctx.stroke();
+      drawAnchorIcon(W / 2, decoY, 34 * state.titleScale, decoColor);
+      ctx.restore();
+    }
+
+    function drawAnchorIcon(cx, cy, size, color) {
+      const s = size / 36;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = "transparent";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.arc(0, -11, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(0, -6);
+      ctx.lineTo(0, 14);
+      ctx.moveTo(-9, -1);
+      ctx.lineTo(9, -1);
+      ctx.moveTo(-14, 7);
+      ctx.quadraticCurveTo(-13, 19, 0, 22);
+      ctx.quadraticCurveTo(13, 19, 14, 7);
+      ctx.moveTo(-18, 11);
+      ctx.lineTo(-13, 7);
+      ctx.lineTo(-10, 13);
+      ctx.moveTo(18, 11);
+      ctx.lineTo(13, 7);
+      ctx.lineTo(10, 13);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawServiceBox() {
+      const t = TEMPLATE[state.template];
+      const x = 48, y = 812 + state.serviceOffset, w = 1104, h = 318;
+      ctx.save();
+      roundedRectPath(ctx, x, y, w, h, 18);
+      ctx.fillStyle = t.serviceFill;
+      ctx.shadowColor = state.template === "night" ? "rgba(0,0,0,.42)" : "rgba(85,62,22,.18)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = t.serviceStroke;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 62px STSong, SimSun, Microsoft YaHei, serif";
+      ctx.fillStyle = state.template === "night" ? goldTextFill(y + 68) : t.gold;
+      fillHeavyText(TEXT.serviceTitle, W / 2, y + 78, 1.08);
+
+      ctx.strokeStyle = state.template === "night" ? "rgba(217,164,74,.82)" : "rgba(198,149,69,.68)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x + 72, y + 78);
+      ctx.lineTo(x + 242, y + 78);
+      ctx.moveTo(x + w - 242, y + 78);
+      ctx.lineTo(x + w - 72, y + 78);
+      ctx.stroke();
+      drawTinyDiamond(x + 244, y + 78, t.serviceStroke);
+      drawTinyDiamond(x + w - 244, y + 78, t.serviceStroke);
+
+      ctx.strokeStyle = state.template === "night" ? "rgba(217,164,74,.48)" : "rgba(198,149,69,.36)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 8]);
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y + 138);
+      ctx.lineTo(x + w / 2, y + 282);
+      ctx.moveTo(x + 72, y + 212);
+      ctx.lineTo(x + 500, y + 212);
+      ctx.moveTo(x + 604, y + 212);
+      ctx.lineTo(x + w - 72, y + 212);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const points = [
+        [x + 142, y + 168, TEXT.services[0]],
+        [x + 652, y + 168, TEXT.services[2]],
+        [x + 142, y + 258, TEXT.services[1]],
+        [x + 652, y + 258, TEXT.services[3]]
+      ];
+      points.forEach(([cx, cy, label]) => {
+        drawCheck(cx, cy, t.serviceStroke);
+        ctx.fillStyle = t.serviceText;
+        ctx.font = "900 45px Microsoft YaHei, PingFang SC, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(label, cx + 70, cy + 1);
+      });
+      ctx.restore();
+    }
+
+    function drawCheck(x, y, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(x, y, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 13, y - 1);
+      ctx.lineTo(x - 1, y + 12);
+      ctx.lineTo(x + 17, y - 13);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTinyDiamond(x, y, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+    }
+
+    function drawFooter() {
+      const t = TEMPLATE[state.template];
+      const footerY = state.bottomLayout === "three" ? 1584 : 1568;
+      ctx.save();
+      ctx.fillStyle = t.footer;
+      ctx.font = "700 22px Georgia, 'Times New Roman', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const textWidth = measureSpacedText(TEXT.footer, 12);
+      const gap = 42;
+      const leftEnd = W / 2 - textWidth / 2 - gap;
+      const rightStart = W / 2 + textWidth / 2 + gap;
+      ctx.strokeStyle = state.template === "night" ? "rgba(227,173,88,.58)" : "rgba(159,108,30,.48)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(62, footerY);
+      ctx.lineTo(leftEnd, footerY);
+      ctx.moveTo(rightStart, footerY);
+      ctx.lineTo(1138, footerY);
+      ctx.stroke();
+      drawSpacedText(TEXT.footer, W / 2, footerY, 12);
+      ctx.restore();
+    }
+
+    function measureSpacedText(text, spacing) {
+      const chars = text.split("");
+      return chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + spacing * (chars.length - 1);
+    }
+
+    function drawSpacedText(text, x, y, spacing) {
+      const chars = text.split("");
+      const widths = chars.map(ch => ctx.measureText(ch).width);
+      const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+      let cursor = x - total / 2;
+      chars.forEach((ch, i) => {
+        ctx.fillText(ch, cursor + widths[i] / 2, y);
+        cursor += widths[i] + spacing;
+      });
+    }
+
+    function drawActiveOutline() {
+      if (!state.showActive || !state.slots[state.activeSlot]) return;
+      const slot = state.slots[state.activeSlot];
+      const f = slot.frame;
+      ctx.save();
+      ctx.setLineDash([12, 8]);
+      ctx.strokeStyle = "#43a6ff";
+      ctx.lineWidth = 4;
+      if (slot.name === "main") {
+        ctx.beginPath();
+        ctx.moveTo(f.x + 4, f.y + 4);
+        ctx.lineTo(f.x + f.w - 4, f.y + 4);
+        ctx.moveTo(f.x + 4, f.y + 4);
+        ctx.lineTo(f.x + 4, f.y + f.h - 4);
+        ctx.moveTo(f.x + f.w - 4, f.y + 4);
+        ctx.lineTo(f.x + f.w - 4, f.y + f.h - 4);
+        ctx.stroke();
+      } else {
+        roundedRectPath(ctx, f.x + 4, f.y + 4, f.w - 8, f.h - 8, 12);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      applyBottomLayoutFrames();
+      drawBackground();
+      drawRoundedImage(state.slots.main);
+      drawMainPhotoFade();
+      drawTitle();
+      drawLogo();
+      drawNav();
+      drawServiceBox();
+      bottomSlots().forEach(slot => drawPhotoCardBase(slot.frame));
+      bottomSlots().forEach(slot => drawRoundedImage(slot));
+      bottomSlots().forEach(slot => drawStrokeFrame(slot.frame, 16, 1.6));
+      drawFooter();
+      drawActiveOutline();
+      updateControls();
+    }
+
+    function resetSlot(slot) {
+      slot.dx = 0;
+      slot.dy = 0;
+      slot.zoom = 1;
+      slot.rotation = 0;
+      slot.brightness = 100;
+      slot.contrast = 100;
+      slot.saturation = 100;
+    }
+
+    function updateControls() {
+      const slot = state.slots[state.activeSlot] || state.slots.main;
+      document.getElementById("zoomRange").value = slot.zoom;
+      document.getElementById("xRange").value = slot.dx;
+      document.getElementById("yRange").value = slot.dy;
+      document.getElementById("rotationRange").value = slot.rotation;
+      document.getElementById("brightnessRange").value = slot.brightness;
+      document.getElementById("contrastRange").value = slot.contrast;
+      document.getElementById("saturationRange").value = slot.saturation;
+      document.getElementById("titleYRange").value = state.titleOffsetY;
+      document.getElementById("titleScaleRange").value = state.titleScale;
+      document.getElementById("titleColorSelect").value = state.titleColor;
+      document.getElementById("logoModeSelect").value = state.logoMode;
+      document.getElementById("bottomLayoutSelect").value = state.bottomLayout;
+      document.getElementById("serviceRange").value = state.serviceOffset;
+      document.getElementById("zoomValue").textContent = `${slot.zoom.toFixed(2)}x`;
+      document.getElementById("xValue").textContent = `${Math.round(slot.dx)} px`;
+      document.getElementById("yValue").textContent = `${Math.round(slot.dy)} px`;
+      document.getElementById("rotationValue").textContent = `${slot.rotation.toFixed(1)}°`;
+      document.getElementById("brightnessValue").textContent = `${slot.brightness}%`;
+      document.getElementById("contrastValue").textContent = `${slot.contrast}%`;
+      document.getElementById("saturationValue").textContent = `${slot.saturation}%`;
+      document.getElementById("titleYValue").textContent = `${state.titleOffsetY} px`;
+      document.getElementById("titleScaleValue").textContent = `${state.titleScale.toFixed(2)}x`;
+      document.getElementById("serviceValue").textContent = `${state.serviceOffset} px`;
+      document.querySelectorAll("#slotButtons button").forEach(btn => btn.classList.toggle("active", btn.dataset.slot === state.activeSlot));
+      document.querySelectorAll("#templateButtons button").forEach(btn => btn.classList.toggle("active", btn.dataset.template === state.template));
+      app.classList.toggle("white", state.template === "day");
+    }
+
+    function slotAt(canvasX, canvasY) {
+      const order = state.bottomLayout === "three" ? ["right", "center", "left", "main"] : ["right", "left", "main"];
+      for (const name of order) {
+        const f = state.slots[name].frame;
+        if (canvasX >= f.x && canvasX <= f.x + f.w && canvasY >= f.y && canvasY <= f.y + f.h) return name;
+      }
+      return null;
+    }
+
+    function pointerToCanvas(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - rect.left) * W / rect.width,
+        y: (evt.clientY - rect.top) * H / rect.height
+      };
+    }
+
+    let dragging = false;
+    let last = null;
+
+    canvas.addEventListener("pointerdown", evt => {
+      const pos = pointerToCanvas(evt);
+      const hit = slotAt(pos.x, pos.y);
+      if (hit) state.activeSlot = hit;
+      dragging = !!hit;
+      last = pos;
+      canvas.classList.add("dragging");
+      canvas.setPointerCapture(evt.pointerId);
+      render();
+    });
+
+    canvas.addEventListener("pointermove", evt => {
+      if (!dragging || !last) return;
+      const pos = pointerToCanvas(evt);
+      const slot = state.slots[state.activeSlot];
+      slot.dx += pos.x - last.x;
+      slot.dy += pos.y - last.y;
+      last = pos;
+      render();
+    });
+
+    canvas.addEventListener("pointerup", evt => {
+      dragging = false;
+      last = null;
+      canvas.classList.remove("dragging");
+      try { canvas.releasePointerCapture(evt.pointerId); } catch (e) {}
+    });
+
+    canvas.addEventListener("wheel", evt => {
+      evt.preventDefault();
+      const slot = state.slots[state.activeSlot];
+      slot.zoom = Math.min(2.8, Math.max(.6, slot.zoom + (evt.deltaY < 0 ? .04 : -.04)));
+      render();
+    }, { passive: false });
+
+    document.getElementById("templateButtons").addEventListener("click", evt => {
+      const btn = evt.target.closest("button[data-template]");
+      if (!btn) return;
+      state.template = btn.dataset.template;
+      render();
+    });
+
+    document.getElementById("themeSelect").addEventListener("change", evt => {
+      state.theme = evt.target.value;
+      render();
+    });
+
+    document.getElementById("titleColorSelect").addEventListener("change", evt => {
+      state.titleColor = evt.target.value;
+      render();
+    });
+
+    document.getElementById("logoModeSelect").addEventListener("change", evt => {
+      state.logoMode = evt.target.value;
+      render();
+    });
+
+    document.getElementById("bottomLayoutSelect").addEventListener("change", evt => {
+      state.bottomLayout = evt.target.value;
+      if (state.bottomLayout === "two" && state.activeSlot === "center") state.activeSlot = "left";
+      render();
+    });
+
+    document.getElementById("slotButtons").addEventListener("click", evt => {
+      const btn = evt.target.closest("button[data-slot]");
+      if (!btn) return;
+      state.activeSlot = btn.dataset.slot;
+      if (state.activeSlot === "center") state.bottomLayout = "three";
+      render();
+    });
+
+    async function bindFile(inputId, slotName) {
+      document.getElementById(inputId).addEventListener("change", async evt => {
+        const file = evt.target.files && evt.target.files[0];
+        if (!file) return;
+        state.slots[slotName].img = await fileToImage(file);
+        resetSlot(state.slots[slotName]);
+        state.activeSlot = slotName;
+        if (slotName === "center") state.bottomLayout = "three";
+        render();
+      });
+    }
+
+    bindFile("mainInput", "main");
+    bindFile("leftInput", "left");
+    bindFile("centerInput", "center");
+    bindFile("rightInput", "right");
+
+    document.getElementById("zoomRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].zoom = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("xRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].dx = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("yRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].dy = Number(evt.target.value);
+      render();
+    });
+
+    function setActiveRotation(value) {
+      const slot = state.slots[state.activeSlot];
+      slot.rotation = Math.min(15, Math.max(-15, Number(value)));
+      render();
+    }
+
+    document.getElementById("rotationRange").addEventListener("input", evt => {
+      setActiveRotation(evt.target.value);
+    });
+
+    document.getElementById("rotateMinus").addEventListener("click", () => {
+      setActiveRotation(state.slots[state.activeSlot].rotation - 1);
+    });
+
+    document.getElementById("rotatePlus").addEventListener("click", () => {
+      setActiveRotation(state.slots[state.activeSlot].rotation + 1);
+    });
+
+    document.getElementById("resetRotation").addEventListener("click", () => {
+      setActiveRotation(0);
+    });
+
+    document.getElementById("brightnessRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].brightness = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("contrastRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].contrast = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("saturationRange").addEventListener("input", evt => {
+      state.slots[state.activeSlot].saturation = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("titleYRange").addEventListener("input", evt => {
+      state.titleOffsetY = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("titleScaleRange").addEventListener("input", evt => {
+      state.titleScale = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("serviceRange").addEventListener("input", evt => {
+      state.serviceOffset = Number(evt.target.value);
+      render();
+    });
+
+    document.getElementById("resetSlot").addEventListener("click", () => {
+      resetSlot(state.slots[state.activeSlot]);
+      render();
+    });
+
+    document.getElementById("resetAll").addEventListener("click", () => {
+      Object.values(state.slots).forEach(resetSlot);
+      state.serviceOffset = 0;
+      state.titleOffsetY = 0;
+      state.titleScale = 1;
+      state.titleColor = "white";
+      state.logoMode = "original";
+      render();
+    });
+
+    document.getElementById("downloadPreview").addEventListener("click", render);
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const oldActive = state.activeSlot;
+      state.showActive = false;
+      render();
+      const link = document.createElement("a");
+      link.download = `上海游艇海报_${state.template}_${state.theme}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      state.activeSlot = oldActive;
+      state.showActive = true;
+      render();
+    });
+
+    loadImage(window.DEFAULT_LOGO_SRC || "assets/logo_reference.png").then(img => {
+      state.logo = img;
+      state.logoProcessed = processLogo(img);
+      render();
+    }).catch(render);
+  </script>
+</body>
+</html>
